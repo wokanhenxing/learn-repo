@@ -1,0 +1,81 @@
+#include <iostream>
+#include <netinet/in.h>
+#include <string>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <cstdio>
+#include <thread>
+#include <vector>
+#include <utility>
+#include <mutex>
+void worker(int connFd, std::string s) {
+    int i = 0;
+    while(true) {
+        char buff[1024];
+        ssize_t n;
+        n = recv(connFd, buff, sizeof(buff), 0);
+        if(n > 0) {
+             std::cout << s << " client to server    ";
+             std::cout.write(buff, n);
+             std::cout.flush();
+             send(connFd, buff, n, 0);
+        }else if(n == 0) {
+             std::cout << "Client closed connection" << std::endl;
+             break;
+        } else {
+             perror("recv failed");
+             break;
+        }
+     }
+     close(connFd);
+}
+int main(int argc, char const *argv[]) {
+    int listenFd = socket(AF_INET, SOCK_STREAM, 0);
+    if(listenFd < 0) {
+        perror("socket failed");
+        return -1;
+    }
+
+    struct sockaddr_in serverAddr;
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_port = htons(8080);
+    serverAddr.sin_addr.s_addr = INADDR_ANY;
+    
+    int re = bind(listenFd, (struct sockaddr*)&serverAddr, sizeof(serverAddr));
+    if(re < 0) {
+        perror("bind failed");
+        return -1;
+    }
+
+    re = listen(listenFd, 128);
+    if(re < 0) {
+        perror("listen failed");
+        return -1;
+    }
+    std::vector<std::thread> threads;
+    while (true) {
+        struct sockaddr_in clientAddr;
+        socklen_t clientAddrLen = sizeof(clientAddr);
+        int connFd = accept(listenFd, (struct sockaddr*)&clientAddr, &clientAddrLen);
+        if (connFd < 0) {
+            perror("connect failed");
+            continue;
+        }
+        char clientIP[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &clientAddr.sin_addr, clientIP, INET_ADDRSTRLEN);
+        std::string addr = std::string(clientIP) + " : " + std::to_string(ntohs(clientAddr.sin_port));
+        std::cout << "client address  " << addr << std::endl;
+        std::thread t(worker, connFd, addr);
+        threads.emplace_back(std::move(t));
+    }
+    for (auto& t : threads) {
+        if(t.joinable()) {
+            t.join();
+        }
+    }
+    close(listenFd);
+
+    return 0;
+}
