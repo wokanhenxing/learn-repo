@@ -1,4 +1,12 @@
 cmake_minimum_required(VERSION 3.28)
 project(test)
-add_executable(app add.cpp sub.cpp mult.cpp divi.cpp main.cpp)
+# set(SRC add.cpp sub.cpp mult.cpp divi.cpp main.cpp)
+# aux_source_directory(${PROJECT_SOURCE_DIR} SRC)
+include_directories(${PROJECT_SOURCE_DIR}/include)
+file(GLOB SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+set(CMAKE_CXX_STANDARD 11)
+#set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR})
+#add_executable(app ${SRC})
+set(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/lib)
+add_library(calc STATIC ${SRC})
 

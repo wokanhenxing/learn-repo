@@ -1,8 +1,5 @@
 #include <iostream>
-int add(const int& a, const int& b);
-int sub(const int& a, const int& b);
-int divi(const int& a, const int& b);
-int mult(const int& a, const int& b);
+#include "head.h"
 int main(int argc, char const *argv[]) {
     int a = 4, b = 2;
     std::cout << "a = 4, b = 2" << std::endl;
